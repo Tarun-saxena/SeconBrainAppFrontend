@@ -1,110 +1,208 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sidebar } from "../components/sidebar";
 import { Card } from "../components/card";
 import { CreateContentModal } from "../components/createContentModal";
 import { YoutubeIcon } from "../icons/youtube";
 import { XIcon } from "../icons/x";
-import { DeleteIcon } from "../icons/delete";
 import { LinkIcon } from "../icons/link";
+import { Button } from "../components/button";
+import { useNavigate } from "react-router-dom";
+import { DocumentIcon } from "../icons/document";
+import { PlusIcon } from "../icons/plus";
+
+const VITE_API_URL = import.meta.env.VITE_API_URL;
+type ContentItem = {
+  _id?: string;
+  id?: string;
+  title: string;
+  description: string;
+  type: string;
+  link?: string;
+  createdAt?: string;
+};
+
+function getItemId(item: ContentItem) {
+  return item._id ?? item.id ?? "";
+}
+
+function getIconForType(type: string) {
+  switch (type) {
+    case "tweet":
+      return <XIcon size="lg" />;
+    case "video":
+      return <YoutubeIcon size="lg" />;
+    case "article":
+      return <DocumentIcon size="lg" />;
+    case "link":
+      return <LinkIcon size="lg" />;
+    default:
+      return <DocumentIcon size="lg" />;
+  }
+}
 
 export default function Home() {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [content, setContents] = useState<ContentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "tweet" | "video" | "article" | "link" | "image">("all");
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const sampleCards = [
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    localStorage.removeItem("token");
+    navigate("/signin");
+  }
+
+  async function addContent() {
+    setIsModalOpen(true);
+  }
+
+  async function deleteContent(id: string) {
+    if (!id) return;
+    try {
+      const res = await fetch(`${VITE_API_URL}/api/v1/content/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")} `,
+        },
+      });
+      if (res.ok) {
+        setContents((prev) => prev.filter((item) => getItemId(item) !== id));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  useEffect(() => {
+    async function fetchContent() {
+      try {
+        const res = await fetch(`${VITE_API_URL}/api/v1/content`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")} `,
+          },
+        });
+        const data = await res.json();
+        setContents(data.content);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchContent();
+  }, []);
+
+  const sidebarItems = [
     {
-      id: 1,
-      title: "YouTube Video",
-      description: "https://youtu.be/BWnZuN_7onU?si=1BIdjcL8xVOLzhWR",
-      date: new Date(),
-      icon: <YoutubeIcon size="md" />,
+      label: "All",
+      icon: <PlusIcon size="lg" />,
+      onClick: () => setFilter("all"),
     },
     {
-      id: 2,
-      title: "Tweet",
-      description:
-        "https://x.com/mahanot_dikshit/status/2018255547053814085?s=20",
-      date: new Date(),
-      icon: <XIcon size="md" />,
+      label: "Tweets",
+      icon: <XIcon size="lg" />,
+      onClick: () => setFilter("tweet"),
     },
     {
-      id: 3,
-      title: "Article",
-      description:
-        "A great article about React best practices and modern development workflows.",
-      date: new Date(),
-      icon: <DeleteIcon size="md" />,
+      label: "Videos",
+      icon: <YoutubeIcon size="lg" />,
+      onClick: () => setFilter("video"),
     },
     {
-      id: 4,
-      title: "Bookmark",
-      description: "https://example.com/interesting-resource",
-      date: new Date(),
-      icon: <LinkIcon size="md" />,
+      label: "Article",
+      icon: <DocumentIcon size="lg" />,
+      onClick: () => setFilter("article"),
+    },
+    {
+      label: "Links",
+      icon: <LinkIcon size="lg" />,
+      onClick: () => setFilter("link"),
     },
   ];
 
+  const filteredContent =
+    filter === "all" ? content : content.filter((item) => item.type === filter);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950">
+    <div className="min-h-screen bg-white text-neutral-900">
       <div className="flex h-screen overflow-hidden">
-      
-      
-        <Sidebar onNewContent={() => setModalOpen(true)} />
+        <Sidebar items={sidebarItems} />
 
-        {/* Main Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-7xl mx-auto px-6 py-8">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="text-3xl font-semibold text-white mb-2">
-                Your Second Brain
-              </h1>
-              <p className="text-neutral-400 text-sm">
-                All your saved content in one place
-              </p>
-            </div>
-
-            {/* Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {sampleCards.map((card) => (
-                <Card
-                  key={card.id}
-                  title={card.title}
-                  description={card.description}
-                  date={card.date}
-                  icon={card.icon}
-                />
-              ))}
-            </div>
-
-        
-            {sampleCards.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="rounded-full bg-neutral-800 p-6 mb-4">
-                  <DeleteIcon size="lg" />
-                </div>
-                <h3 className="text-xl font-medium text-white mb-2">
-                  No content yet
-                </h3>
-                <p className="text-neutral-400 mb-6 max-w-sm">
-                  Start building your second brain by saving your first piece of
-                  content.
+          <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold">Your Second Brain</h1>
+                <p className="text-sm text-neutral-500">
+                  Quick place to save links, notes, and videos.
                 </p>
-                <button
-                  onClick={() => setModalOpen(true)}
-                  className="px-6 py-2.5 bg-black text-white rounded-xl font-medium hover:bg-neutral-900 transition"
-                >
-                  Create Content
-                </button>
               </div>
-            )}
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  text="Logout"
+                  onClick={handleLogout}
+                  size="sm"
+                  variant="secondary"
+                />
+                <Button
+                  text="Add content"
+                  onClick={addContent}
+                  size="sm"
+                  variant="primary"
+                  icon={<PlusIcon size="md" />}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {loading && (
+                <div className="col-span-full flex items-center justify-center py-10">
+                  <p className="text-neutral-500">Loading your content…</p>
+                </div>
+              )}
+
+              {!loading && filteredContent.length === 0 && (
+                <div className="col-span-full flex flex-col items-center justify-center py-10 text-center">
+                  <p className="text-neutral-600 mb-1">
+                    {filter === "all" ? "No content yet" : `No ${filter}s saved`}
+                  </p>
+                  <p className="text-neutral-400 text-sm">
+                    Use the “Add content” button to save something.
+                  </p>
+                </div>
+              )}
+
+              {!loading &&
+                filteredContent.map((item) => {
+                  const id = getItemId(item);
+                  return (
+                    <Card
+                      key={id}
+                      title={item.title}
+                      description={item.description}
+                      type={item.type}
+                      date={item.createdAt ? new Date(item.createdAt) : new Date()}
+                      link={item.link}
+                      icon={getIconForType(item.type)}
+                      onDelete={() => deleteContent(id)}
+                    />
+                  );
+                })}
+            </div>
+
+            <CreateContentModal
+              open={isModalOpen}
+              onClose={() => setIsModalOpen(false)}
+              onContentAdded={(newContent: unknown) => {
+                setContents((prev) => [newContent as ContentItem, ...prev]);
+                setIsModalOpen(false);
+              }}
+            />
           </div>
         </div>
       </div>
-
-      <CreateContentModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-      />
     </div>
   );
 }

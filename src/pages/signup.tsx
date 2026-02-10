@@ -4,7 +4,7 @@ import Background01 from "../assets/Background01.jpg"
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
+const VITE_API_URL = import.meta.env.VITE_API_URL ;
 
 export default function Signup() {
   const [username, setUsername] = useState("");
@@ -13,13 +13,16 @@ export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setIsLoading(true);
 
     try {
-      const res = await fetch(`${BACKEND_URL}/api/v1/signup`, {
+      console.log(`${VITE_API_URL}/api/v1/signup`);
+     
+      const res = await fetch(`${VITE_API_URL}/api/v1/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -30,14 +33,12 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok && data.message === " Signed up ") {
-        // Success - navigate to home page
+    
         navigate("/home");
       } else {
-        // Error - show error message from backend
         setError(data.message || "An error occurred. Please try again.");
       }
     } catch (e) {
-      // Network error or fetch failed
       setError("Network error. Please check your connection and try again.");
       console.error("Signup error:", e);
     } finally {
@@ -100,7 +101,7 @@ export default function Signup() {
                 
                 {/* Error message display */}
                 {error && (
-                  <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                  <div className="p-3 rounded-lg bg-white border border-red-200">
                     <p className="text-sm text-red-600">{error}</p>
                   </div>
                 )}

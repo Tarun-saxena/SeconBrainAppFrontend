@@ -4,13 +4,14 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   iconLeft?: ReactNode;
   error?: string;
+  labelClassName?: string;
 }
 
-export function Input({ label, iconLeft, error, className = "", ...rest }: InputProps) {
+export function Input({ label, iconLeft, error, labelClassName, className = "", ...rest }: InputProps) {
   return (
     <div className="w-full space-y-1">
       {label && (
-        <label className="block text-sm font-medium text-neutral-800">
+        <label className={`block text-sm font-medium text-neutral-800 ${labelClassName ?? ""}`}>
           {label}
         </label>
       )}

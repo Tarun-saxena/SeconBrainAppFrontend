@@ -1,11 +1,13 @@
 import { type ReactNode } from "react";
 import { DeleteIcon } from "../icons/delete";
 
-interface cardProps {
+interface CardProps {
   title: string;
   description: string;
   date: Date;
-  icon: ReactNode;
+  icon?: ReactNode;
+  type: string;
+  link?: string;
   onDelete?: () => void;
 }
 
@@ -26,30 +28,29 @@ function isLink(text: string) {
   return /^https?:\/\//.test(text);
 }
 
-export function Card(props: cardProps) {
-  const { description, title, date, icon, onDelete } = props;
-  const youtubeId = isYouTubeLink(description)
-    ? getYouTubeId(description)
-    : null;
-  const isTweet = isTweetLink(description);
-  const isLinkUrl = isLink(description);
+export function Card(props: CardProps) {
+  const { description, title, date, icon, onDelete, link } = props;
+
+  const content = link && link.trim().length > 0 ? link : description;
+  const youtubeId = isYouTubeLink(content) ? getYouTubeId(content) : null;
+  const isTweet = isTweetLink(content);
+  const isLinkUrl = isLink(content);
 
   return (
-    <div className="group relative bg-neutral-900/50 border border-neutral-800 rounded-2xl p-5 space-y-4 hover:border-neutral-700 hover:bg-neutral-900/70 transition-all duration-200">
-      {/* Header with icon, title, and delete button */}
+    <div className="group relative bg-white border border-neutral-200 rounded-xl p-4 space-y-3 hover:border-neutral-300 transition">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="shrink-0 p-2 rounded-lg bg-neutral-800 text-neutral-300 [&_svg]:text-neutral-300">
+          <div className="shrink-0 p-2 rounded-lg bg-neutral-100 text-neutral-600 [&_svg]:text-neutral-600">
             {icon}
           </div>
-          <h3 className="font-semibold text-base text-white truncate">
+          <h3 className="font-semibold text-base text-neutral-900 truncate">
             {title}
           </h3>
         </div>
         {onDelete && (
           <button
             onClick={onDelete}
-            className="opacity-0 group-hover:opacity-100 shrink-0 p-1.5 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-red-400/10 transition"
+            className="shrink-0 p-1.5 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-red-50 transition"
             aria-label="Delete"
           >
             <DeleteIcon size="sm" />
@@ -57,10 +58,9 @@ export function Card(props: cardProps) {
         )}
       </div>
 
-      {/* Content */}
       <div className="space-y-3">
         {youtubeId && (
-          <div className="rounded-xl overflow-hidden bg-neutral-950">
+          <div className="rounded-lg overflow-hidden bg-neutral-100">
             <iframe
               className="w-full aspect-video"
               src={`https://www.youtube.com/embed/${youtubeId}`}
@@ -71,35 +71,32 @@ export function Card(props: cardProps) {
         )}
 
         {!youtubeId && isTweet && (
-          <div className="rounded-xl bg-neutral-950 p-4 border border-neutral-800">
+          <div className="rounded-lg bg-neutral-100 p-3 border border-neutral-200">
             <blockquote className="twitter-tweet">
-              <a href={props.description.replace("x.com", "twitter.com")}></a>
+              <a href={content.replace("x.com", "twitter.com")}></a>
             </blockquote>
           </div>
         )}
 
         {!youtubeId && !isTweet && isLinkUrl && (
           <a
-            href={description}
+            href={content}
             target="_blank"
             rel="noopener noreferrer"
-            className="block p-4 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-neutral-700 transition group/link"
+            className="block p-3 rounded-lg bg-neutral-50 border border-neutral-200 hover:border-neutral-300 transition"
           >
-            <p className="text-sm text-neutral-300 group-hover/link:text-white transition break-all">
-              {description}
-            </p>
+            <p className="text-sm text-neutral-700 break-all">{content}</p>
           </a>
         )}
 
         {!youtubeId && !isTweet && !isLinkUrl && (
-          <p className="text-sm text-neutral-300 leading-relaxed line-clamp-4">
+          <p className="text-sm text-neutral-700 leading-relaxed line-clamp-4">
             {description}
           </p>
         )}
       </div>
 
-      {/* Footer with date */}
-      <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+      <div className="flex items-center justify-between pt-2 border-t border-neutral-200">
         <span className="text-xs text-neutral-500">
           {date.toDateString()}
         </span>
